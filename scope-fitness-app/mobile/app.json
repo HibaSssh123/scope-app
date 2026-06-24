@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Scope Fitness",
+    "slug": "scope-fitness",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "scopefitness",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-secure-store"]
+  }
+}
