@@ -85,8 +85,8 @@ export default function FoodSearch() {
       </View>
 
       <View style={styles.captureRow}>
-        <CaptureTile icon="barcode-outline" label="Barcode scan" />
-        <CaptureTile icon="mic-outline" label="Voice log" />
+        <CaptureTile icon="barcode-outline" label="Barcode scan" onPress={() => router.push(`/barcode-scan?mealType=${mealType}`)} />
+        <CaptureTile icon="mic-outline" label="Voice log" soon onPress={() => Alert.alert('Coming soon', "Voice log isn't available yet — search by name for now.")} />
       </View>
 
       <View style={styles.tabsRow}>
@@ -137,12 +137,12 @@ export default function FoodSearch() {
   );
 }
 
-function CaptureTile({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
+function CaptureTile({ icon, label, onPress, soon }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; soon?: boolean }) {
   return (
-    <Pressable style={styles.captureTile} onPress={() => Alert.alert('Coming soon', `${label} isn't available yet — search by name for now.`)}>
+    <Pressable style={styles.captureTile} onPress={onPress}>
       <Ionicons name={icon} size={20} color={colors.muted} />
       <AppText variant="tiny">{label}</AppText>
-      <View style={styles.soonTag}><AppText style={{ color: colors.muted, fontSize: 9, fontWeight: '700' }}>SOON</AppText></View>
+      {soon && <View style={styles.soonTag}><AppText style={{ color: colors.muted, fontSize: 9, fontWeight: '700' }}>SOON</AppText></View>}
     </Pressable>
   );
 }

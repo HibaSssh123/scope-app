@@ -74,8 +74,17 @@ export default function Onboarding() {
         trainingFrequency,
       });
       router.replace('/(tabs)');
-    } catch (e) {
-      Alert.alert('Could not create account', 'That email may already be used.');
+    } catch (e: any) {
+      const status = e?.response?.status;
+      if (status === 409) {
+        Alert.alert('Could not create account', 'That email is already registered. Try logging in instead.');
+      } else if (status === 400) {
+        Alert.alert('Could not create account', e?.response?.data?.message || 'Check your details and try again.');
+      } else if (e?.code === 'ECONNABORTED' || !e?.response) {
+        Alert.alert('Could not create account', 'Could not reach the server. Check your connection and try again.');
+      } else {
+        Alert.alert('Could not create account', 'Something went wrong. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +158,7 @@ export default function Onboarding() {
           <View style={{ gap: spacing.md }}>
             <AppText variant="title">Create your account</AppText>
             <AppText variant="muted">Last step — let's save your plan.</AppText>
-            <Input label="Full name" value={fullName} onChangeText={setFullName} placeholder="Ranya Safine" icon="person-outline" />
+            <Input label="Full name" value={fullName} onChangeText={setFullName} placeholder="Your full name" icon="person-outline" />
             <Input label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" icon="mail-outline" autoCapitalize="none" keyboardType="email-address" />
             <Input label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" icon="lock-closed-outline" isPassword />
           </View>

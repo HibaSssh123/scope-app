@@ -8,23 +8,36 @@ import { Button } from '../../src/components/Button';
 import { Input } from '../../src/components/ui/Input';
 import { LineChart } from '../../src/components/ui/LineChart';
 import { EmptyState } from '../../src/components/ui/EmptyState';
-import { ProgressApi, ProfilesApi, Profile } from '../../src/api/client';
+import { ProgressApi, ProfilesApi, NutritionApi, Profile, MealLog } from '../../src/api/client';
 import { colors, spacing } from '../../src/theme';
+import { macroTargets } from '../../src/utils/nutrition';
 
 type Weight = { id: string; weightKg: number; notes?: string; logDate: string };
+
+function dayKey(d: string | Date) {
+  const date = new Date(d);
+  date.setHours(0, 0, 0, 0);
+  return date.toISOString();
+}
 
 export default function Progress() {
   const { width } = useWindowDimensions();
   const [weights, setWeights] = useState<Weight[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [meals, setMeals] = useState<MealLog[]>([]);
   const [value, setValue] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    const [w, p] = await Promise.all([ProgressApi.myWeights().catch(() => []), ProfilesApi.getMine().catch(() => null)]);
+    const [w, p, m] = await Promise.all([
+      ProgressApi.myWeights().catch(() => []),
+      ProfilesApi.getMine().catch(() => null),
+      NutritionApi.myMeals().catch(() => []),
+    ]);
     setWeights(w);
     setProfile(p);
+    setMeals(m);
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -56,6 +69,19 @@ export default function Progress() {
     goalPct = Math.max(0, Math.min(1, (start.weightKg - latest.weightKg) / (start.weightKg - target)));
   }
 
+  const caloriesByDay = new Map<string, number>();
+  meals.forEach((m) => {
+    const key = dayKey(m.logDate);
+    const cals = m.items.reduce((acc, i) => acc + (i.calories || 0), 0);
+    caloriesByDay.set(key, (caloriesByDay.get(key) || 0) + cals);
+  });
+  const calorieTrend = Array.from(caloriesByDay.entries())
+    .sort((a, b) => +new Date(a[0]) - +new Date(b[0]))
+    .slice(-14)
+    .map(([, cals]) => cals);
+  const calorieTarget = macroTargets(profile).calories;
+  const avgCalories = calorieTrend.length ? Math.round(calorieTrend.reduce((a, b) => a + b, 0) / calorieTrend.length) : 0;
+
   return (
     <Screen
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
@@ -77,6 +103,25 @@ export default function Progress() {
             <EmptyState icon="trending-up-outline" title="Not enough data yet" subtitle="Log your weight a few times to see a trend." />
           )}
         </View>
+      </Card>
+
+      <Card>
+        <AppText variant="label">Calorie intake trend</AppText>
+        {calorieTrend.length ? (
+          <>
+            <AppText style={styles.big}>{avgCalories} <AppText variant="muted" style={{ fontSize: 14 }}>kcal/day avg · target {calorieTarget}</AppText></AppText>
+            <View style={{ marginTop: spacing.lg, alignSelf: 'center' }}>
+              <LineChart
+                data={calorieTrend}
+                referenceValue={calorieTarget}
+                color={colors.blue}
+                width={width - spacing.xl * 2 - spacing.lg * 2}
+              />
+            </View>
+          </>
+        ) : (
+          <EmptyState icon="restaurant-outline" title="No meals logged yet" subtitle="Log food in your Diary to see your calorie trend here." />
+        )}
       </Card>
 
       {target ? (

@@ -121,6 +121,7 @@ export const NutritionApi = {
     api.post<MealLog>('/nutrition/meals', { mealType, items, logDate }).then((r) => r.data),
   myMeals: () => api.get<MealLog[]>('/nutrition/meals/me').then((r) => r.data),
   summary: () => api.get<NutritionSummary>('/nutrition/summary/me').then((r) => r.data),
+  lookupBarcode: (code: string) => api.get<Food>(`/nutrition/barcode/${code}`).then((r) => r.data),
 };
 
 export const WorkoutsApi = {
