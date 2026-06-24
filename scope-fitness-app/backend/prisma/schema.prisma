@@ -245,6 +245,7 @@ model WorkoutLogExercise {
 model Food {
   id          String   @id @default(cuid())
   name        String
+  barcode     String?  @unique
   calories    Int
   protein     Float    @default(0)
   carbs       Float    @default(0)

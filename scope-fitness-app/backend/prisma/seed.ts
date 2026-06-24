@@ -25,8 +25,8 @@ async function upsertUser(email: string, fullName: string, password: string, rol
 
 async function main() {
   const admin = await upsertUser('admin@scopefitness.app', 'Scope Admin', 'Admin123!', UserRole.ADMIN);
-  const coach = await upsertUser('coach@scopefitness.app', 'Ranya Safine Coach', 'Coach123!', UserRole.COACH);
-  const user = await upsertUser('user@scopefitness.app', 'Ranya Safine', 'User123!', UserRole.USER);
+  const coach = await upsertUser('coach@scopefitness.app', 'Demo Coach', 'Coach123!', UserRole.COACH);
+  const user = await upsertUser('user@scopefitness.app', 'Demo User', 'User123!', UserRole.USER);
 
   await prisma.userProfile.upsert({
     where: { userId: user.id },

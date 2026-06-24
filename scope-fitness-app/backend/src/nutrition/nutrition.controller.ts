@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -16,6 +16,9 @@ export class NutritionController {
 
   @Get('foods')
   foods(@Query('search') search?: string) { return this.nutrition.listFoods(search); }
+
+  @Get('barcode/:code')
+  barcode(@Param('code') code: string) { return this.nutrition.lookupBarcode(code); }
 
   @Post('foods')
   createFood(@Body() dto: CreateFoodDto) { return this.nutrition.createFood(dto); }

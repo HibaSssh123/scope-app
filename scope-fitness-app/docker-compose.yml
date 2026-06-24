@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: scope
       POSTGRES_PASSWORD: scope_password
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -46,7 +46,7 @@ services:
         condition: service_started
     # No migration history is shipped, so we create the schema with `db push`
     # (idempotent), generate the client, seed the datasets (idempotent), then start.
-    command: sh -c "npx prisma db push --skip-generate && npx prisma generate && npm run seed && npm run start:prod"
+    command: sh -c "npx prisma db push --skip-generate --accept-data-loss && npx prisma generate && npm run seed && npm run start:prod"
 
   ai-service:
     build:

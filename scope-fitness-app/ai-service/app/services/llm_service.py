@@ -11,18 +11,25 @@ except Exception:  # openai optional at runtime
     OpenAI = None  # type: ignore
 
 
+GITHUB_MODELS_BASE_URL = "https://models.inference.ai.azure.com"
+
+
 class LlmService:
     def __init__(self):
         self.provider = os.getenv("AI_PROVIDER", "fallback")
-        self.openai_key = os.getenv("OPENAI_API_KEY")
-        self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-        self.client = OpenAI(api_key=self.openai_key) if (OpenAI and self.openai_key) else None
+        self.github_token = os.getenv("GITHUB_MODELS_TOKEN")
+        self.model = os.getenv("AI_MODEL", "o4-mini")
+        self.client = (
+            OpenAI(base_url=GITHUB_MODELS_BASE_URL, api_key=self.github_token)
+            if (OpenAI and self.github_token)
+            else None
+        )
 
     def answer(self, message: str, intent: str, context: Dict[str, Any] | None = None) -> tuple[str, str]:
         # Retrieve grounding from the datasets (RAG-lite) regardless of provider.
         grounding = KB.grounding(message)
 
-        if self.provider == "openai" and self.client:
+        if self.provider == "github" and self.client:
             try:
                 facts_block = ("Database facts you should use:\n" + grounding + "\n") if grounding else ""
                 user_content = (
@@ -31,17 +38,18 @@ class LlmService:
                     + facts_block
                     + "Question: " + message
                 )
+                # o-series reasoning models reject custom temperature/top_p values,
+                # so only the model + messages are sent.
                 completion = self.client.chat.completions.create(
-                    model=self.openai_model,
+                    model=self.model,
                     messages=[
                         {"role": "system", "content": FITNESS_SYSTEM_PROMPT},
                         {"role": "user", "content": user_content},
                     ],
-                    temperature=0.4,
                 )
                 content = completion.choices[0].message.content
                 if content:
-                    return content, "openai"
+                    return content, "github"
             except Exception:
                 pass
 

@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFoodDto } from './dto/create-food.dto';
 import { CreateMealLogDto } from './dto/create-meal-log.dto';
+
+const OPEN_FOOD_FACTS_URL = 'https://world.openfoodfacts.org/api/v2/product';
 
 @Injectable()
 export class NutritionService {
@@ -16,6 +18,35 @@ export class NutritionService {
   }
 
   createFood(dto: CreateFoodDto) { return this.prisma.food.create({ data: dto }); }
+
+  async lookupBarcode(barcode: string) {
+    const cached = await this.prisma.food.findUnique({ where: { barcode } });
+    if (cached) return cached;
+
+    const res = await fetch(
+      `${OPEN_FOOD_FACTS_URL}/${barcode}.json?fields=product_name,brands,nutriments`,
+    );
+    if (!res.ok) throw new NotFoundException('Could not reach Open Food Facts.');
+    const data = await res.json();
+    const product = data?.product;
+    const calories = product?.nutriments?.['energy-kcal_100g'];
+    if (data?.status !== 1 || !product || calories == null) {
+      throw new NotFoundException('No product found for this barcode.');
+    }
+
+    const name = [product.product_name, product.brands].filter(Boolean).join(' — ') || `Product ${barcode}`;
+    return this.prisma.food.create({
+      data: {
+        barcode,
+        name,
+        calories: Math.round(calories),
+        protein: product.nutriments?.['proteins_100g'] ?? 0,
+        carbs: product.nutriments?.['carbohydrates_100g'] ?? 0,
+        fat: product.nutriments?.['fat_100g'] ?? 0,
+        servingUnit: '100g',
+      },
+    });
+  }
 
   async createMeal(userId: string, dto: CreateMealLogDto) {
     const foods = await this.prisma.food.findMany({ where: { id: { in: dto.items.map((i) => i.foodId) } } });
